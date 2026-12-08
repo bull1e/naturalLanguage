@@ -1,0 +1,13 @@
+# 实验核心依赖（已装进本目录的 .venv，不需要重新安装）
+datasets>=2.19
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.9
+seaborn>=0.13
+pyyaml>=6.0
+tqdm>=4.66
+
+# ---- 可选：第二条基线 B1（预训练句向量），约 1.5 GB，需要时才装 ----
+# 安装命令（注意：本机要用官方源，清华源会被本地代理挡住）
+#   .venv\Scripts\python.exe -m pip install sentence-transformers --index-url https://pypi.org/simple
+# sentence-transformers>=3.0

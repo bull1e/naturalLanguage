@@ -1,0 +1,5 @@
+﻿类别,样本数,Precision,Recall,F1
+Ambivalent,206,0.7088,0.6262,0.6649
+Clear Non-Reply,23,0.3704,0.4348,0.4
+Clear Reply,79,0.2525,0.3165,0.2809
+Macro Average,308,0.4439,0.4592,0.4486

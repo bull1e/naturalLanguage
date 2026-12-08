@@ -1,0 +1,4 @@
+﻿类别,样本数,Precision,Recall,F1
+entailment,2702,0.6457,0.4297,0.516
+not_entailment,2761,0.5795,0.7693,0.6611
+Macro Average,5463,0.6126,0.5995,0.5885

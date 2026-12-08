@@ -1,0 +1,5 @@
+﻿模型,ngram,class_weight,词表大小,Accuracy,Macro-P,Macro-R,Macro-F1
+tfidf_12_bal,"(1, 2)",balanced,50000,0.5325,0.4439,0.4592,0.4486
+tfidf_uni_bal,"(1, 1)",balanced,11614,0.5195,0.4063,0.4372,0.4147
+tfidf_uni,"(1, 1)",None,11614,0.6753,0.601,0.3909,0.3893
+tfidf_12,"(1, 2)",None,50000,0.6916,0.8051,0.3912,0.3827

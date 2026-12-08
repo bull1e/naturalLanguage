@@ -1,0 +1,65 @@
+{
+  "accuracy": 0.5195,
+  "macro_precision": 0.4063,
+  "macro_recall": 0.4372,
+  "macro_f1": 0.4147,
+  "per_class": [
+    {
+      "类别": "Ambivalent",
+      "样本数": 206,
+      "Precision": 0.7135,
+      "Recall": 0.6165,
+      "F1": 0.6615
+    },
+    {
+      "类别": "Clear Non-Reply",
+      "样本数": 23,
+      "Precision": 0.25,
+      "Recall": 0.3913,
+      "F1": 0.3051
+    },
+    {
+      "类别": "Clear Reply",
+      "样本数": 79,
+      "Precision": 0.2553,
+      "Recall": 0.3038,
+      "F1": 0.2775
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 308,
+      "Precision": 0.4063,
+      "Recall": 0.4372,
+      "F1": 0.4147
+    }
+  ],
+  "confusion_matrix": [
+    [
+      127,
+      17,
+      62
+    ],
+    [
+      6,
+      9,
+      8
+    ],
+    [
+      45,
+      10,
+      24
+    ]
+  ],
+  "labels": [
+    "Ambivalent",
+    "Clear Non-Reply",
+    "Clear Reply"
+  ],
+  "model": "tfidf_uni_bal",
+  "ngram_range": [
+    1,
+    1
+  ],
+  "class_weight": "balanced",
+  "n_features": 11614
+}

@@ -1,0 +1,60 @@
+{
+  "accuracy": 0.6688,
+  "macro_precision": 0.2229,
+  "macro_recall": 0.3333,
+  "macro_f1": 0.2672,
+  "per_class": [
+    {
+      "类别": "Ambivalent",
+      "样本数": 206,
+      "Precision": 0.6688,
+      "Recall": 1.0,
+      "F1": 0.8016
+    },
+    {
+      "类别": "Clear Non-Reply",
+      "样本数": 23,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0
+    },
+    {
+      "类别": "Clear Reply",
+      "样本数": 79,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 308,
+      "Precision": 0.2229,
+      "Recall": 0.3333,
+      "F1": 0.2672
+    }
+  ],
+  "confusion_matrix": [
+    [
+      206,
+      0,
+      0
+    ],
+    [
+      23,
+      0,
+      0
+    ],
+    [
+      79,
+      0,
+      0
+    ]
+  ],
+  "labels": [
+    "Ambivalent",
+    "Clear Non-Reply",
+    "Clear Reply"
+  ],
+  "model": "majority",
+  "note": "永远猜 Ambivalent"
+}

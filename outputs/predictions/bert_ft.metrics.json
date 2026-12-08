@@ -1,0 +1,66 @@
+{
+  "accuracy": 0.6136,
+  "macro_precision": 0.4875,
+  "macro_recall": 0.5612,
+  "macro_f1": 0.4919,
+  "per_class": [
+    {
+      "类别": "Ambivalent",
+      "样本数": 206,
+      "Precision": 0.7264,
+      "Recall": 0.7476,
+      "F1": 0.7368
+    },
+    {
+      "类别": "Clear Non-Reply",
+      "样本数": 23,
+      "Precision": 0.3137,
+      "Recall": 0.6957,
+      "F1": 0.4324
+    },
+    {
+      "类别": "Clear Reply",
+      "样本数": 79,
+      "Precision": 0.4222,
+      "Recall": 0.2405,
+      "F1": 0.3065
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 308,
+      "Precision": 0.4875,
+      "Recall": 0.5612,
+      "F1": 0.4919
+    }
+  ],
+  "confusion_matrix": [
+    [
+      154,
+      26,
+      26
+    ],
+    [
+      7,
+      16,
+      0
+    ],
+    [
+      51,
+      9,
+      19
+    ]
+  ],
+  "labels": [
+    "Ambivalent",
+    "Clear Non-Reply",
+    "Clear Reply"
+  ],
+  "model": "bert_ft",
+  "encoder": "google-bert/bert-base-uncased",
+  "max_len": 256,
+  "epochs": 3,
+  "lr": 2e-05,
+  "batch": 64,
+  "val_macro_f1": 0.4922,
+  "use_class_weight": true
+}

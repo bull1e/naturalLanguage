@@ -1,0 +1,61 @@
+{
+  "accuracy": 0.539,
+  "macro_precision": 0.4564,
+  "macro_recall": 0.5195,
+  "macro_f1": 0.4598,
+  "per_class": [
+    {
+      "类别": "Ambivalent",
+      "样本数": 206,
+      "Precision": 0.7793,
+      "Recall": 0.5485,
+      "F1": 0.6439
+    },
+    {
+      "类别": "Clear Non-Reply",
+      "样本数": 23,
+      "Precision": 0.2115,
+      "Recall": 0.4783,
+      "F1": 0.2933
+    },
+    {
+      "类别": "Clear Reply",
+      "样本数": 79,
+      "Precision": 0.3784,
+      "Recall": 0.5316,
+      "F1": 0.4421
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 308,
+      "Precision": 0.4564,
+      "Recall": 0.5195,
+      "F1": 0.4598
+    }
+  ],
+  "confusion_matrix": [
+    [
+      113,
+      30,
+      63
+    ],
+    [
+      6,
+      11,
+      6
+    ],
+    [
+      26,
+      11,
+      42
+    ]
+  ],
+  "labels": [
+    "Ambivalent",
+    "Clear Non-Reply",
+    "Clear Reply"
+  ],
+  "model": "improved_st",
+  "features": 1546,
+  "best_C": 1.0
+}

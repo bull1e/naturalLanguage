@@ -1,0 +1,6 @@
+﻿序号,问题摘要,回答摘要,真实标签,预测标签,误差类型/原因
+1,What do you say to people who say more troops in Iraq would …,"Well, I haven't made up my mind yet about more troops. I'm l…",Ambivalent,Clear Non-Reply,标签边界模糊（模型置信度低）
+2,Addressing the desire of Cuban exiles to go home and reclaim…,"First of all, Cuba is not a very transparent society, so the…",Clear Reply,Ambivalent,标签边界模糊（模型置信度低）
+3,Will you pressure the French to contribute more troops?…,"Well, we're pressing on all. I was asked about the French th…",Ambivalent,Clear Non-Reply,标签边界模糊（模型置信度低）
+4,Based on the visit to the United States and the discussions …,"I must confess that when we started these discussions, we on…",Ambivalent,Clear Reply,长而空泛（回答长但没正面回答）
+5,Is the issue of cotton still a sensitive issue in Benin?…,"I must confess that when we started these discussions, we on…",Ambivalent,Clear Reply,标签边界模糊（模型置信度低）

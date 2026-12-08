@@ -1,0 +1,66 @@
+{
+  "accuracy": 0.6039,
+  "macro_precision": 0.4415,
+  "macro_recall": 0.3997,
+  "macro_f1": 0.3949,
+  "per_class": [
+    {
+      "类别": "Ambivalent",
+      "样本数": 206,
+      "Precision": 0.7379,
+      "Recall": 0.7379,
+      "F1": 0.7379
+    },
+    {
+      "类别": "Clear Non-Reply",
+      "样本数": 23,
+      "Precision": 0.25,
+      "Recall": 0.0435,
+      "F1": 0.0741
+    },
+    {
+      "类别": "Clear Reply",
+      "样本数": 79,
+      "Precision": 0.3367,
+      "Recall": 0.4177,
+      "F1": 0.3729
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 308,
+      "Precision": 0.4415,
+      "Recall": 0.3997,
+      "F1": 0.3949
+    }
+  ],
+  "confusion_matrix": [
+    [
+      152,
+      2,
+      52
+    ],
+    [
+      9,
+      1,
+      13
+    ],
+    [
+      45,
+      1,
+      33
+    ]
+  ],
+  "labels": [
+    "Ambivalent",
+    "Clear Non-Reply",
+    "Clear Reply"
+  ],
+  "model": "bert_ft_distil",
+  "encoder": "distilbert/distilbert-base-uncased",
+  "max_len": 224,
+  "epochs": 3,
+  "lr": 2e-05,
+  "batch": 64,
+  "val_macro_f1": 0.4112,
+  "use_class_weight": true
+}
