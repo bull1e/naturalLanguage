@@ -1,6 +1,6 @@
 @echo off
 setlocal
-REM Run the revised QEvasion pipeline. All outputs stay under revised\.
+REM Run the complete QEvasion + QNLI transfer + data efficiency pipeline.
 REM Usage: set PYTHON_EXE=C:\path\python.exe && run_all.bat
 cd /d "%~dp0"
 if defined PYTHON_EXE (
@@ -27,13 +27,15 @@ echo ==== step5: summary + confusion matrix ====
 "%PY%" step5_eval.py || goto :err
 echo ==== step6: error analysis ====
 "%PY%" step6_errors.py || goto :err
-echo ==== step7: transfer to QNLI ====
+echo ==== step7: transfer to QNLI (ablation + mapping sensitivity) ====
 "%PY%" step7_transfer.py || goto :err
 echo ==== step8: group-aware CV, sensitivity, bootstrap ====
 "%PY%" step8_robustness.py || goto :err
+echo ==== step10: QNLI data efficiency (10%% / 30%% / 100%%) ====
+"%PY%" step10_data_efficiency.py || goto :err
 
 echo.
-echo ALL DONE. Check ..\data, ..\results, ..\figures and ..\outputs.
+echo ALL DONE. Check data\, outputs\figures\ and outputs\predictions\.
 exit /b 0
 
 :err
