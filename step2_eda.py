@@ -8,6 +8,7 @@ import matplotlib
 matplotlib.use("Agg")              # 无界面环境必须写在 pyplot 之前
 import matplotlib.pyplot as plt
 import pandas as pd
+import json
 
 import config
 from common import load_frames
@@ -29,6 +30,51 @@ print(f"\n空文本条数   question: {(tr['text_a'].str.len() == 0).sum()}"
       f"   answer: {(tr['text_b'].str.len() == 0).sum()}")
 print(f"完全重复的 pair：{tr['pair'].duplicated().sum()}")
 print(f"回答超长（>4000 字符）：{(tr['text_b'].str.len() > 4000).sum()}")
+print(f"train 最长回答：{tr['text_b'].str.len().max()} 字符")
+print(f"test 最长回答：{te['text_b'].str.len().max()} 字符")
+
+# 字段类型与缺失比例单独落盘，避免报告口径只能从终端截图推断。
+dtypes = pd.DataFrame({
+    "字段": tr.columns,
+    "train_dtype": [str(tr[c].dtype) for c in tr.columns],
+    "test_dtype": [str(te[c].dtype) if c in te.columns else "不存在" for c in tr.columns],
+})
+dtypes.to_csv(config.DATA_DIR / "field_dtypes.csv", index=False, encoding="utf-8-sig")
+missing = pd.DataFrame({
+    "字段": tr.columns,
+    "train_missing_count": [int(tr[c].isna().sum()) for c in tr.columns],
+    "train_missing_pct": [round(float(tr[c].isna().mean() * 100), 4) for c in tr.columns],
+    "test_missing_count": [int(te[c].isna().sum()) if c in te.columns else None for c in tr.columns],
+    "test_missing_pct": [round(float(te[c].isna().mean() * 100), 4) if c in te.columns else None for c in tr.columns],
+})
+missing.to_csv(config.DATA_DIR / "field_missingness.csv", index=False, encoding="utf-8-sig")
+
+length_stats = pd.DataFrame([
+    {"split": meta["train_split"], "answer_gt_4000": int((tr["text_b"].str.len() > 4000).sum()),
+     "max_answer_length": int(tr["text_b"].str.len().max())},
+    {"split": meta["test_split"], "answer_gt_4000": int((te["text_b"].str.len() > 4000).sum()),
+     "max_answer_length": int(te["text_b"].str.len().max())},
+])
+length_stats.to_csv(config.DATA_DIR / "answer_length_stats.csv", index=False, encoding="utf-8-sig")
+
+# 重复 pair 与冲突标签：同一输入若对应多个标签，必须在报告和敏感性实验中披露。
+pair_groups = tr.groupby("pair", dropna=False)
+conflict_keys = pair_groups["label"].nunique()
+conflict_keys = conflict_keys[conflict_keys > 1].index
+conflict_rows = tr[tr["pair"].isin(conflict_keys)].copy()
+conflict_rows.to_csv(config.DATA_DIR / "conflicting_pair_rows.csv", index=False,
+                     encoding="utf-8-sig")
+duplicate_summary = {
+    "duplicate_rows_after_first": int(tr["pair"].duplicated().sum()),
+    "duplicate_pair_groups": int((pair_groups.size() > 1).sum()),
+    "conflicting_pair_groups": int(len(conflict_keys)),
+    "conflicting_rows": int(len(conflict_rows)),
+}
+(config.DATA_DIR / "duplicate_conflict_summary.json").write_text(
+    json.dumps(duplicate_summary, ensure_ascii=False, indent=2), encoding="utf-8")
+print("冲突标签 pair："
+      f"{duplicate_summary['conflicting_pair_groups']} 组 / "
+      f"{duplicate_summary['conflicting_rows']} 行")
 
 # --------------------------------------------------------------------------- #
 # 2. 表 1：数据统计记录
@@ -144,7 +190,23 @@ if gcol in tr.columns and tr[gcol].notna().any():
 else:
     print("  未找到 group 列（president），跳过按来源的分组检查")
 
-dup_q = set(tr["text_a"].dropna()) & set(te["text_a"].dropna())
-print(f"  同一条 question 同时出现在 train/test 的：{len(dup_q)} 条")
+audit = {}
+for col in ["question", "interview_question", "interview_answer", "pair"]:
+    if col not in tr.columns or col not in te.columns:
+        audit[col] = {"status": "column_missing"}
+        continue
+    left = set(tr[col].dropna().astype(str))
+    right = set(te[col].dropna().astype(str))
+    overlap = left & right
+    audit[col] = {
+        "unique_train": len(left),
+        "unique_test": len(right),
+        "unique_overlap": len(overlap),
+        "test_rows_hit": int(te[col].astype(str).isin(overlap).sum()),
+    }
+    print(f"  {col:<20s} 唯一交集 {len(overlap):>3d}，命中 test 行 "
+          f"{audit[col]['test_rows_hit']:>3d}")
+(config.DATA_DIR / "train_test_overlap_audit.json").write_text(
+    json.dumps(audit, ensure_ascii=False, indent=2), encoding="utf-8")
 print("\n提示：如果共有比例很高，请在报告里如实写出，并说明这是本实验的局限；"
       "\n      有条件的话补一个按 president 划分的干净划分做稳健性验证。")

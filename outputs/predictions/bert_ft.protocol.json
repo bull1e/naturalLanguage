@@ -1,0 +1,14 @@
+{
+  "model": "google-bert/bert-base-uncased",
+  "tag": "bert_ft",
+  "max_len": 256,
+  "batch": 48,
+  "epochs": 4,
+  "lr": 2e-05,
+  "weight_decay": 0.05,
+  "patience": 2,
+  "seed": 42,
+  "class_weight": true,
+  "validation": "first split of StratifiedGroupKFold(n_splits=10, answer_sha256)",
+  "checkpoint_selection": "validation Macro-F1 only"
+}

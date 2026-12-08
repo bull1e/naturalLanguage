@@ -40,5 +40,7 @@
     "entailment",
     "not_entailment"
   ],
-  "model": "transfer_direct"
+  "model": "transfer_direct",
+  "source_model": "QEvasion TF-IDF(1,2)+LR balanced",
+  "mapping": "Clear Non-Reply -> not_entailment; other classes -> entailment"
 }

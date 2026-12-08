@@ -9,6 +9,7 @@ import config          # ⚠️ 必须最先导入：它在导入时设好 HF_EN
 import datetime
 import json
 import os
+import hashlib
 
 from datasets import load_dataset
 
@@ -17,7 +18,7 @@ from common import LabelMap, build_frame
 # --------------------------------------------------------------------------- #
 # 1. 下载 + 核对（不要跳过 print，报告明确要求"不得在了解字段之前直接删除数据"）
 # --------------------------------------------------------------------------- #
-ds = load_dataset(config.DATASET_NAME)
+ds = load_dataset(config.DATASET_NAME, revision=config.DATASET_REVISION)
 
 print("=" * 70)
 print("全部 split 和样本数：")
@@ -71,6 +72,7 @@ for col in ("evasion_label",):
 # --------------------------------------------------------------------------- #
 meta = {
     "dataset": config.DATASET_NAME,
+    "revision": config.DATASET_REVISION,
     "loaded_at": datetime.datetime.now().isoformat(timespec="seconds"),
     "hf_endpoint": os.environ.get("HF_ENDPOINT"),
     "train_split": TRAIN,
@@ -79,6 +81,12 @@ meta = {
     "columns": list(ds[TRAIN].column_names),
     "label_map": lm.s2i,
     "seed": config.SEED,
+    "file_sha256": {
+        f"source_{TRAIN}.csv": hashlib.sha256(
+            (config.DATA_DIR / f"source_{TRAIN}.csv").read_bytes()).hexdigest(),
+        f"source_{TEST}.csv": hashlib.sha256(
+            (config.DATA_DIR / f"source_{TEST}.csv").read_bytes()).hexdigest(),
+    },
 }
 (config.DATA_DIR / "data_version.json").write_text(
     json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

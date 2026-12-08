@@ -25,10 +25,11 @@ import pandas as pd
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.model_selection import GridSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, StratifiedGroupKFold
 
 import config
-from common import LabelMap, add_y, evaluate, load_frames, save_predictions, set_seed
+from common import (LabelMap, add_y, evaluate, load_frames, save_predictions,
+                    set_seed, stable_group_ids)
 
 set_seed(config.SEED)
 
@@ -118,13 +119,14 @@ print(f"  Macro-F1 = {mb['macro_f1']}   （step4 记录为 0.4325，用于确认
 print("=" * 84)
 print("改进版：句向量 + 10 维统计特征，C 由 5 折 CV 选出")
 print("=" * 84)
-skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=config.SEED)
+groups = stable_group_ids(tr["text_b"].fillna(""))
+skf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=config.SEED)
 gs = GridSearchCV(
     LogisticRegression(max_iter=config.LR_MAX_ITER, class_weight="balanced",
                        random_state=config.SEED),
     {"C": [0.03, 0.1, 0.3, 1.0, 3.0]},
     scoring="f1_macro", cv=skf, n_jobs=-1)
-gs.fit(X_tr, tr["y"])
+gs.fit(X_tr, tr["y"], groups=groups)
 print(f"  最优 C = {gs.best_params_['C']}   CV Macro-F1 = {gs.best_score_:.4f}")
 for c, s in zip(gs.cv_results_["param_C"], gs.cv_results_["mean_test_score"]):
     print(f"    C={str(c):<6s} CV Macro-F1={s:.4f}")
@@ -137,7 +139,8 @@ m, cm = evaluate(te["y"].tolist(), pred.tolist(), lm,
                  str(config.PRED_DIR / "improved_st"),
                  extra={"model": "improved_st",
                         "features": int(X_tr.shape[1]),
-                        "best_C": gs.best_params_["C"]})
+                        "best_C": gs.best_params_["C"],
+                        "cv": "StratifiedGroupKFold(answer_sha256, n_splits=5)"})
 
 print()
 print("=" * 84)

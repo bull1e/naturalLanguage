@@ -1,0 +1,5 @@
+﻿tag,ngram,class_weight,Accuracy,Macro-F1
+qnli_baseline,"(1, 1)",None,0.6172,0.6172
+qnli_uni_bal,"(1, 1)",balanced,0.6149,0.6148
+qnli_bigram_none,"(1, 2)",None,0.605,0.5925
+qnli_adapted,"(1, 2)",balanced,0.6013,0.5885

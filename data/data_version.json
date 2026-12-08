@@ -1,6 +1,7 @@
 {
   "dataset": "ailsntua/QEvasion",
-  "loaded_at": "2026-09-20T15:53:46",
+  "revision": "3afc18f0b582b3cfdb927822cff57ddc6e871f9c",
+  "loaded_at": "2026-09-20T20:23:21",
   "hf_endpoint": "https://hf-mirror.com",
   "train_split": "train",
   "test_split": "test",
@@ -35,5 +36,9 @@
     "Clear Non-Reply": 1,
     "Clear Reply": 2
   },
-  "seed": 42
+  "seed": 42,
+  "file_sha256": {
+    "source_train.csv": "e1d1d64257692856890dce5aae22822e381a8531f15ddd7b9b735be7f0cee91b",
+    "source_test.csv": "cc325e1ad279361e1e82a2b5c917e5533adb71875dc7c0792b4689d01ea1956f"
+  }
 }

@@ -6,12 +6,21 @@
 """
 import json
 import random
+import hashlib
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 SEP = " [SEP] "     # 拼句对时用的分隔符，显式写出来，别用空格糊过去
+
+
+def stable_group_ids(values) -> np.ndarray:
+    """按完整回答分组，确保相同回答不会跨训练/验证集合。"""
+    return np.array([
+        hashlib.sha256(str(value).encode("utf-8")).hexdigest()
+        for value in values
+    ])
 
 
 # --------------------------------------------------------------------------- #

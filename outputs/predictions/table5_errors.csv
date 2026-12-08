@@ -1,6 +1,6 @@
 ﻿序号,问题摘要,回答摘要,真实标签,预测标签,误差类型/原因
-1,What do you say to people who say more troops in Iraq would …,"Well, I haven't made up my mind yet about more troops. I'm l…",Ambivalent,Clear Non-Reply,标签边界模糊（模型置信度低）
-2,Addressing the desire of Cuban exiles to go home and reclaim…,"First of all, Cuba is not a very transparent society, so the…",Clear Reply,Ambivalent,标签边界模糊（模型置信度低）
-3,Will you pressure the French to contribute more troops?…,"Well, we're pressing on all. I was asked about the French th…",Ambivalent,Clear Non-Reply,标签边界模糊（模型置信度低）
-4,Based on the visit to the United States and the discussions …,"I must confess that when we started these discussions, we on…",Ambivalent,Clear Reply,长而空泛（回答长但没正面回答）
-5,Is the issue of cotton still a sensitive issue in Benin?…,"I must confess that when we started these discussions, we on…",Ambivalent,Clear Reply,标签边界模糊（模型置信度低）
+1,"Mr. President, did you ask Canada to reconsider joining in t…","Anyway, thanks for the belt buckle in advance. [] No problem…",Clear Reply,Clear Non-Reply,标签边界模糊（模型置信度低）
+2,Performance of the Fed in handling the financial crisis…,I'm not going to make news about Ben Bernanke--[]--although …,Clear Reply,Ambivalent,标签边界模糊（模型置信度低）
+3,Desire for Ben Bernanke to stay on when his term ends in Jan…,I'm not going to make news about Ben Bernanke--[]--although …,Ambivalent,Clear Reply,标签边界模糊（模型置信度低）
+4,Have you found a solution to the case of computer hacker Gar…,"Well, on your second question, Mr. McKinnon, we have proceed…",Ambivalent,Clear Reply,长而空泛（回答长但没正面回答）
+5,Do you agree with the comparison between Hamas and Al Qaida?…,"I believe that Hamas, in its own description of its agenda, …",Ambivalent,Clear Reply,长而空泛（回答长但没正面回答）

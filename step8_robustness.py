@@ -19,11 +19,11 @@ import pandas as pd
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.pipeline import Pipeline
 
 import config
-from common import LabelMap, add_y, load_frames, set_seed
+from common import LabelMap, add_y, load_frames, set_seed, stable_group_ids
 
 SEEDS = [42, 2024, 7]
 N_FOLD = 5
@@ -79,14 +79,17 @@ print()
 print("=" * 82)
 print(f"② 训练集 {N_FOLD} 折分层交叉验证（TF-IDF 最佳配置）")
 print("=" * 82)
-skf = StratifiedKFold(n_splits=N_FOLD, shuffle=True, random_state=config.SEED)
+groups = stable_group_ids(tr["text_b"].fillna(""))
+skf = StratifiedGroupKFold(n_splits=N_FOLD, shuffle=True,
+                           random_state=config.SEED)
 rows = []
-for k, (i_tr, i_va) in enumerate(skf.split(tr["pair"], tr["y"]), 1):
+for k, (i_tr, i_va) in enumerate(skf.split(tr["pair"], tr["y"], groups), 1):
     set_seed(config.SEED)
     p = build(config.SEED)
     p.fit(tr["pair"].iloc[i_tr], tr["y"].iloc[i_tr])
     pred = p.predict(tr["pair"].iloc[i_va])
     rows.append({"fold": k, "验证样本数": len(i_va),
+                 "训练验证回答交集": len(set(groups[i_tr]) & set(groups[i_va])),
                  "Accuracy": round(float((pred == tr["y"].iloc[i_va].values).mean()), 4),
                  "Macro-F1": round(f1_score(tr["y"].iloc[i_va], pred,
                                             average="macro", zero_division=0), 4)})
@@ -145,7 +148,7 @@ if (CACHE / "st_train.npy").exists():
 
     rows = []
     yv = tr["y"].values
-    for k, (i_tr, i_va) in enumerate(skf.split(X, yv), 1):
+    for k, (i_tr, i_va) in enumerate(skf.split(X, yv, groups), 1):
         set_seed(config.SEED)
         c = LogisticRegression(C=1.0, max_iter=config.LR_MAX_ITER,
                                class_weight="balanced", random_state=config.SEED)
@@ -153,6 +156,7 @@ if (CACHE / "st_train.npy").exists():
         c.fit(X[i_tr], yv[i_tr])
         pred = c.predict(X[i_va])
         rows.append({"fold": k, "验证样本数": len(i_va),
+                     "训练验证回答交集": len(set(groups[i_tr]) & set(groups[i_va])),
                      "Accuracy": round(float((pred == yv[i_va]).mean()), 4),
                      "Macro-F1": round(f1_score(yv[i_va], pred, average="macro",
                                                 zero_division=0), 4)})
@@ -168,11 +172,84 @@ else:
     print("  缺少句向量缓存，跳过（先跑 step4_pretrained.py）")
 
 # --------------------------------------------------------------------------- #
-# ④ 测试集 bootstrap 95% 置信区间
+# ④ 冲突标签敏感性（全部保留 / 删除冲突 pair / pair 多数标签聚合）
 # --------------------------------------------------------------------------- #
 print()
 print("=" * 82)
-print(f"④ 测试集结果 bootstrap {N_BOOT} 次的 95% 置信区间")
+print("④ 冲突标签敏感性：5 折 answer-group-aware CV（TF-IDF）")
+print("=" * 82)
+
+
+def aggregate_pairs_majority(df):
+    rows = []
+    tie_groups = 0
+    for _, g in df.groupby("pair", sort=False, dropna=False):
+        vc = g["label"].value_counts()
+        if len(vc) > 1 and len(vc) > 0 and (vc == vc.max()).sum() > 1:
+            tie_groups += 1
+            continue
+        row = g.iloc[0].copy()
+        row["label"] = vc.index[0]
+        row["y"] = lm.encode(row["label"])
+        rows.append(row)
+    return pd.DataFrame(rows).reset_index(drop=True), tie_groups
+
+
+pair_nunique = tr.groupby("pair", dropna=False)["label"].nunique()
+conflict_pairs = set(pair_nunique[pair_nunique > 1].index)
+drop_conflicts = tr[~tr["pair"].isin(conflict_pairs)].copy().reset_index(drop=True)
+aggregated, aggregate_ties = aggregate_pairs_majority(tr)
+variants = [
+    ("全部保留", tr.reset_index(drop=True), 0),
+    ("删除冲突 pair", drop_conflicts, len(conflict_pairs)),
+    ("pair 多数标签聚合（并列删除）", aggregated, aggregate_ties),
+]
+sensitivity_rows = []
+for name, frame, removed_groups in variants:
+    vg = stable_group_ids(frame["text_b"].fillna(""))
+    splitter = StratifiedGroupKFold(n_splits=N_FOLD, shuffle=True,
+                                    random_state=config.SEED)
+    fold_rows = []
+    for k, (fit_idx, val_idx) in enumerate(
+            splitter.split(frame["pair"], frame["y"], vg), 1):
+        p = build(config.SEED)
+        p.fit(frame["pair"].iloc[fit_idx], frame["y"].iloc[fit_idx])
+        pred = p.predict(frame["pair"].iloc[val_idx])
+        fold_rows.append({
+            "variant": name,
+            "fold": k,
+            "train_n": len(fit_idx),
+            "validation_n": len(val_idx),
+            "answer_overlap": len(set(vg[fit_idx]) & set(vg[val_idx])),
+            "Accuracy": float((pred == frame["y"].iloc[val_idx].values).mean()),
+            "Macro-F1": f1_score(frame["y"].iloc[val_idx], pred,
+                                  average="macro", zero_division=0),
+        })
+    pd.DataFrame(fold_rows).to_csv(
+        config.PRED_DIR / f"conflict_sensitivity_{len(sensitivity_rows)+1}.csv",
+        index=False, encoding="utf-8-sig")
+    fd = pd.DataFrame(fold_rows)
+    sensitivity_rows.append({
+        "处理方式": name,
+        "样本数": len(frame),
+        "删除的冲突或并列组": removed_groups,
+        "Accuracy均值": round(float(fd["Accuracy"].mean()), 4),
+        "Accuracy标准差": round(float(fd["Accuracy"].std(ddof=1)), 4),
+        "Macro-F1均值": round(float(fd["Macro-F1"].mean()), 4),
+        "Macro-F1标准差": round(float(fd["Macro-F1"].std(ddof=1)), 4),
+        "最大回答交集": int(fd["answer_overlap"].max()),
+    })
+sensitivity = pd.DataFrame(sensitivity_rows)
+sensitivity.to_csv(config.PRED_DIR / "conflict_label_sensitivity.csv",
+                   index=False, encoding="utf-8-sig")
+print(sensitivity.to_string(index=False))
+
+# --------------------------------------------------------------------------- #
+# ⑤ 测试集 bootstrap 95% 置信区间
+# --------------------------------------------------------------------------- #
+print()
+print("=" * 82)
+print(f"⑤ 测试集结果 bootstrap {N_BOOT} 次的 95% 置信区间")
 print("=" * 82)
 rng = np.random.default_rng(config.SEED)
 boot_rows = []
@@ -217,4 +294,4 @@ print("=" * 82)
 print(sm.to_string(index=False))
 print()
 print("提示：测试集仅 308 条，单次评估方差大。若交叉验证数值高于测试集，")
-print("      请引用 ④ 的置信区间说明差异落在抽样波动范围内。")
+print("      请引用 ⑤ 的置信区间说明差异落在抽样波动范围内。")

@@ -1,0 +1,46 @@
+{
+  "accuracy": 0.4972,
+  "macro_precision": 0.4997,
+  "macro_recall": 0.4997,
+  "macro_f1": 0.4681,
+  "per_class": [
+    {
+      "类别": "entailment",
+      "样本数": 2702,
+      "Precision": 0.4944,
+      "Recall": 0.7391,
+      "F1": 0.5925
+    },
+    {
+      "类别": "not_entailment",
+      "样本数": 2761,
+      "Precision": 0.5049,
+      "Recall": 0.2604,
+      "F1": 0.3436
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 5463,
+      "Precision": 0.4997,
+      "Recall": 0.4997,
+      "F1": 0.4681
+    }
+  ],
+  "confusion_matrix": [
+    [
+      1997,
+      705
+    ],
+    [
+      2042,
+      719
+    ]
+  ],
+  "labels": [
+    "entailment",
+    "not_entailment"
+  ],
+  "model": "transfer_direct_map_clear_reply",
+  "source_model": "QEvasion TF-IDF(1,2)+LR balanced",
+  "mapping": "Clear Reply -> not_entailment; other classes -> entailment"
+}

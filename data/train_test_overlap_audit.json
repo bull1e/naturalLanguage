@@ -1,0 +1,26 @@
+{
+  "question": {
+    "unique_train": 3386,
+    "unique_test": 308,
+    "unique_overlap": 1,
+    "test_rows_hit": 1
+  },
+  "interview_question": {
+    "unique_train": 2061,
+    "unique_test": 191,
+    "unique_overlap": 0,
+    "test_rows_hit": 0
+  },
+  "interview_answer": {
+    "unique_train": 2004,
+    "unique_test": 191,
+    "unique_overlap": 2,
+    "test_rows_hit": 3
+  },
+  "pair": {
+    "unique_train": 3372,
+    "unique_test": 308,
+    "unique_overlap": 0,
+    "test_rows_hit": 0
+  }
+}

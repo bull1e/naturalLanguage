@@ -1,53 +1,53 @@
 {
-  "accuracy": 0.539,
-  "macro_precision": 0.4564,
-  "macro_recall": 0.5195,
-  "macro_f1": 0.4598,
+  "accuracy": 0.5617,
+  "macro_precision": 0.4822,
+  "macro_recall": 0.5618,
+  "macro_f1": 0.4868,
   "per_class": [
     {
       "类别": "Ambivalent",
       "样本数": 206,
-      "Precision": 0.7793,
-      "Recall": 0.5485,
-      "F1": 0.6439
+      "Precision": 0.8112,
+      "Recall": 0.5631,
+      "F1": 0.6648
     },
     {
       "类别": "Clear Non-Reply",
       "样本数": 23,
-      "Precision": 0.2115,
-      "Recall": 0.4783,
-      "F1": 0.2933
+      "Precision": 0.2281,
+      "Recall": 0.5652,
+      "F1": 0.325
     },
     {
       "类别": "Clear Reply",
       "样本数": 79,
-      "Precision": 0.3784,
-      "Recall": 0.5316,
-      "F1": 0.4421
+      "Precision": 0.4074,
+      "Recall": 0.557,
+      "F1": 0.4706
     },
     {
       "类别": "Macro Average",
       "样本数": 308,
-      "Precision": 0.4564,
-      "Recall": 0.5195,
-      "F1": 0.4598
+      "Precision": 0.4822,
+      "Recall": 0.5618,
+      "F1": 0.4868
     }
   ],
   "confusion_matrix": [
     [
-      113,
-      30,
-      63
+      116,
+      32,
+      58
     ],
     [
-      6,
-      11,
+      4,
+      13,
       6
     ],
     [
-      26,
-      11,
-      42
+      23,
+      12,
+      44
     ]
   ],
   "labels": [
@@ -57,5 +57,6 @@
   ],
   "model": "improved_st",
   "features": 1546,
-  "best_C": 1.0
+  "best_C": 0.3,
+  "cv": "StratifiedGroupKFold(answer_sha256, n_splits=5)"
 }

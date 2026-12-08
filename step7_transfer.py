@@ -9,9 +9,11 @@
 """
 import config          # ⚠️ 必须最先导入，理由见 step1_load.py 顶部注释
 import json
+import os
+from pathlib import Path
 
 import pandas as pd
-from datasets import load_dataset
+from datasets import Dataset, DatasetDict, load_dataset
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -24,7 +26,24 @@ set_seed(config.SEED)
 # --------------------------------------------------------------------------- #
 # 1. 换适配器：同一套 build_frame，只改字段名参数
 # --------------------------------------------------------------------------- #
-raw = load_dataset(config.TRANSFER_DATASET, data_dir=config.TRANSFER_DATA_DIR)
+try:
+    raw = load_dataset(config.TRANSFER_DATASET, data_dir=config.TRANSFER_DATA_DIR,
+                       revision=config.TRANSFER_REVISION)
+except ValueError as exc:
+    # datasets 新旧版本对 data_dir 的配置键命名不同。若 Hub 不可达，但固定
+    # revision 的 Arrow 缓存已存在，则直接从该 revision 目录读取，避免退回未知版本。
+    cache_root = Path(os.environ["HF_HOME"]) / "datasets" / "nyu-mll___glue"
+    matches = list(cache_root.glob(
+        f"*/0.0.0/{config.TRANSFER_REVISION}/glue-train.arrow"))
+    if len(matches) != 1:
+        raise exc
+    revision_dir = matches[0].parent
+    raw = DatasetDict({
+        "train": Dataset.from_file(str(revision_dir / "glue-train.arrow")),
+        "validation": Dataset.from_file(str(revision_dir / "glue-validation.arrow")),
+        "test": Dataset.from_file(str(revision_dir / "glue-test.arrow")),
+    })
+    print(f"按固定 revision 从本地 Arrow 缓存读取：{revision_dir}")
 print("QNLI 的 split：", {k: len(v) for k, v in raw.items()})
 print("第 0 条原始字段：", raw["train"][0], "\n")
 
@@ -68,6 +87,7 @@ print("表 1 已补齐（含迁移数据两行）：")
 print(t1.to_string(index=False), "\n")
 
 results = []
+ablation_rows = []
 
 
 def fit_eval(train_df, test_df, tag, ngram, cw, note):
@@ -84,6 +104,13 @@ def fit_eval(train_df, test_df, tag, ngram, cw, note):
                     str(config.PRED_DIR / f"transfer_{tag}"),
                     extra={"model": f"transfer_{tag}"})
     print(f"[{tag:<22s}] Acc={m['accuracy']:.4f}  Macro-F1={m['macro_f1']:.4f}   {note}")
+    ablation_rows.append({
+        "tag": tag,
+        "ngram": str(ngram),
+        "class_weight": str(cw),
+        "Accuracy": m["accuracy"],
+        "Macro-F1": m["macro_f1"],
+    })
     return m, pipe
 
 
@@ -111,29 +138,77 @@ src_pipe = Pipeline([
                               class_weight="balanced", random_state=config.SEED)),
 ])
 src_pipe.fit(tr_src["pair"], src_y)
-pred_direct = src_pipe.predict(dte["pair"])
+prob_direct_src = src_pipe.predict_proba(dte["pair"])
+pred_direct = prob_direct_src.argmax(axis=1)
 
 # 三分类压二分类才能和 QNLI 标签对齐。
 # ⚠️ 这个映射规则会显著影响分数，必须在报告里写明你选的是哪一种。
-NON_REPLY = src_lm.s2i.get("Clear Non-Reply", 0)
-pred_direct_bin = (pd.Series(pred_direct) == NON_REPLY).astype(int)
-print(f"\n直接迁移的标签映射规则：原任务 {src_lm.decode(NON_REPLY)!r} → "
-      f"QNLI {config.TRANSFER_LABELS[1]!r}，其余两类 → {config.TRANSFER_LABELS[0]!r}")
+mapping_rows = []
+m_direct = None
+for source_label in src_lm.labels:
+    singled = src_lm.s2i[source_label]
+    # 三种可复现映射：每次把一个 QEvasion 类映为 not_entailment，其余映为 entailment。
+    # 先按源任务模型得到三分类预测，再做确定性的标签压缩；这是“直接迁移”
+    # 的原始定义。保存的二分类概率为映射后的 one-hot，确保 argmax 与 pred 一致。
+    pred_bin = (pred_direct == singled).astype(int)
+    prob_bin = pd.DataFrame({
+        "entailment": (pred_bin == 0).astype(float),
+        "not_entailment": (pred_bin == 1).astype(float),
+    }).to_numpy()
+    safe = source_label.lower().replace(" ", "_").replace("-", "_")
+    tag = f"transfer_direct_map_{safe}"
+    save_predictions(dte, prob_bin, pred_bin, TL, config.PRED_DIR / f"{tag}.csv")
+    mm, _ = evaluate(
+        dte["y"].tolist(), pred_bin.tolist(), TL,
+        str(config.PRED_DIR / tag),
+        extra={
+            "model": tag,
+            "source_model": "QEvasion TF-IDF(1,2)+LR balanced",
+            "mapping": f"{source_label} -> not_entailment; other classes -> entailment",
+        })
+    mapping_rows.append({
+        "映为 not_entailment 的 QEvasion 类": source_label,
+        "Accuracy": mm["accuracy"],
+        "Macro-F1": mm["macro_f1"],
+    })
+    print(f"[直接迁移映射] {source_label:<20s} -> not_entailment  "
+          f"Acc={mm['accuracy']:.4f}  Macro-F1={mm['macro_f1']:.4f}")
+    if source_label == "Clear Non-Reply":
+        # 表 7 的主映射沿用原报告口径，同时保存通用文件名供审计。
+        save_predictions(dte, prob_bin, pred_bin, TL,
+                         config.PRED_DIR / "transfer_direct.csv")
+        m_direct, _ = evaluate(
+            dte["y"].tolist(), pred_bin.tolist(), TL,
+            str(config.PRED_DIR / "transfer_direct"),
+            extra={
+                "model": "transfer_direct",
+                "source_model": "QEvasion TF-IDF(1,2)+LR balanced",
+                "mapping": "Clear Non-Reply -> not_entailment; other classes -> entailment",
+            })
 
-m_direct, _ = evaluate(dte["y"].tolist(), pred_direct_bin.tolist(), TL,
-                       str(config.PRED_DIR / "transfer_direct"),
-                       extra={"model": "transfer_direct"})
+pd.DataFrame(mapping_rows).to_csv(
+    config.PRED_DIR / "transfer_direct_mapping_sensitivity.csv",
+    index=False, encoding="utf-8-sig")
+if m_direct is None:
+    raise RuntimeError("标签映射中没有 Clear Non-Reply，无法生成表 7 主映射")
 print(f"[{'直接迁移':<22s}] Acc={m_direct['accuracy']:.4f}  "
-      f"Macro-F1={m_direct['macro_f1']:.4f}   原任务模型直接套用，不重训")
-results.append({"实验设置": "直接迁移（原任务模型直接套用）",
+      f"Macro-F1={m_direct['macro_f1']:.4f}   QEvasion TF-IDF+LR 直接套用，不重训")
+results.append({"实验设置": "直接迁移（QEvasion TF-IDF+LR，不重训）",
                 "Accuracy": m_direct["accuracy"], "Macro-F1": m_direct["macro_f1"],
                 "主要结论": ""})
 
 # --------------------------------------------------------------------------- #
 # 4. 适配后训练：换适配器 + 把原任务调好的超参搬过来
 # --------------------------------------------------------------------------- #
+m_uni_bal, _ = fit_eval(dtr, dte, "qnli_uni_bal", (1, 1), "balanced",
+                        "单因素消融：unigram + balanced")
+m_bi_none, _ = fit_eval(dtr, dte, "qnli_bigram_none", (1, 2), None,
+                        "单因素消融：unigram+bigram + 无类别权重")
 m_adapt, _ = fit_eval(dtr, dte, "qnli_adapted", (1, 2), "balanced",
-                      "适配后：unigram+bigram + 类别权重（沿用原任务配置）")
+                      "适配后：unigram+bigram + 类别权重")
+pd.DataFrame(ablation_rows).to_csv(
+    config.PRED_DIR / "qnli_factorial_ablation.csv", index=False,
+    encoding="utf-8-sig")
 results.append({"实验设置": "适配后训练（换适配器 + 沿用原任务超参）",
                 "Accuracy": m_adapt["accuracy"], "Macro-F1": m_adapt["macro_f1"],
                 "主要结论": ""})
@@ -168,7 +243,7 @@ print(t7.to_string(index=False))
 print("=" * 84)
 
 print("\n写「主要结论」的要点：")
-print("  1. 直接迁移接近随机 → 说明表面词汇特征不可迁移，'回避'的词分布对'蕴含判断'没用")
-print("  2. 换适配器后重新训练分数回升 → 可迁移的是流程与接口，不是权重")
+print("  1. 直接迁移只说明当前 TF-IDF 源模型与当前标签映射未观察到可用零重训性能")
+print("  2. 四格消融分别比较 n-gram 与 class_weight，因果解释必须以该表为依据")
 print(f"  3. 原任务 {len(src_lm)} 类 vs 迁移任务 {len(TL)} 类 —— 类别数不同，"
       "跨任务比绝对分数没有意义，要比的是「流程还能不能跑通」")

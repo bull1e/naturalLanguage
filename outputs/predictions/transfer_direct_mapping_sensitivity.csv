@@ -1,0 +1,4 @@
+﻿映为 not_entailment 的 QEvasion 类,Accuracy,Macro-F1
+Ambivalent,0.5116,0.5115
+Clear Non-Reply,0.4858,0.4472
+Clear Reply,0.4972,0.4681

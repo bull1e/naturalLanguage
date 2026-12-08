@@ -1,0 +1,8 @@
+{
+  "train_n": 3103,
+  "validation_n": 345,
+  "train_validation_answer_overlap": 0,
+  "train_validation_pair_overlap": 0,
+  "split_hash_sha256": "4ede7f60528ee6e1510aa8b95bcbe3dac8ddb7aef2a598a36838dcc5c18b4385",
+  "protocol_hash": "0e2011051c05"
+}

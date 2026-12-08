@@ -1,0 +1,44 @@
+{
+  "accuracy": 0.6149,
+  "macro_precision": 0.6148,
+  "macro_recall": 0.6148,
+  "macro_f1": 0.6148,
+  "per_class": [
+    {
+      "类别": "entailment",
+      "样本数": 2702,
+      "Precision": 0.6112,
+      "Recall": 0.6084,
+      "F1": 0.6098
+    },
+    {
+      "类别": "not_entailment",
+      "样本数": 2761,
+      "Precision": 0.6185,
+      "Recall": 0.6212,
+      "F1": 0.6198
+    },
+    {
+      "类别": "Macro Average",
+      "样本数": 5463,
+      "Precision": 0.6148,
+      "Recall": 0.6148,
+      "F1": 0.6148
+    }
+  ],
+  "confusion_matrix": [
+    [
+      1644,
+      1058
+    ],
+    [
+      1046,
+      1715
+    ]
+  ],
+  "labels": [
+    "entailment",
+    "not_entailment"
+  ],
+  "model": "transfer_qnli_uni_bal"
+}
